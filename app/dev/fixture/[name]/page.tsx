@@ -14,6 +14,8 @@ const FIXTURES = {
   'large-trip': LARGE_TRIP_PLAN,
   peek: PEEK_PLAN,
   'kl-bali': KL_BALI_PLAN,
+  // The one fixture that autosaves — see FixturePlanner.
+  saving: { ...SAMPLE_PLAN, id: 'fixture-saving' },
 };
 
 // ponytail: local-only fixture preview, no DB writes — same NODE_ENV gate as
