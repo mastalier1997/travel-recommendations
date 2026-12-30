@@ -35,6 +35,16 @@ export function CandidateRow({ row, otherPoints, onSelectCandidate, onSkip, onRe
         <p role="status" className={styles.meta}>
           Looking up &ldquo;{row.raw}&rdquo;…
         </p>
+        <div className={styles.rowActions}>
+          <button
+            type="button"
+            className={styles.removeBtn}
+            aria-label={`Remove "${row.raw}" from this import`}
+            onClick={onRemove}
+          >
+            Remove
+          </button>
+        </div>
       </div>
     );
   }
