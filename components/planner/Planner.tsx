@@ -7,6 +7,7 @@ import { isRouteStale, orderHash } from '@/lib/routing/order';
 import { focusIndexAfterRemove, insertAt, moveTo, removeAt } from '@/lib/plan/reorder';
 import { useIsMobile, usePrefersReducedMotion } from '@/lib/hooks/useMediaQuery';
 import { useAutosave, type SaveResult } from '@/lib/hooks/useAutosave';
+import { useDescriptions } from '@/lib/hooks/useDescriptions';
 import type { RenameResult } from '@/lib/plan/title';
 import { MapView } from './MapView';
 import { PlaceList } from './PlaceList';
@@ -83,6 +84,8 @@ export function Planner({ initialPlan, onSave, onRename, plans, account }: Props
     // Writing on every frame of a reorder would be pointless traffic.
     update?.({ places, route }, dragging);
   }, [update, places, route, dragging]);
+
+  useDescriptions(places, setPlaces, dragging);
 
   // The alert names an action ("Reload the latest version") but role="alert" never
   // moves focus on its own — without this a keyboard/screen-reader user hears there's
