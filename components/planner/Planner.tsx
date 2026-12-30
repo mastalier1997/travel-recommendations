@@ -7,6 +7,7 @@ import { isRouteStale, orderHash } from '@/lib/routing/order';
 import { focusIndexAfterRemove, insertAt, moveTo, removeAt } from '@/lib/plan/reorder';
 import { useIsMobile, usePrefersReducedMotion } from '@/lib/hooks/useMediaQuery';
 import { useAutosave, type SaveResult } from '@/lib/hooks/useAutosave';
+import { useDescriptions } from '@/lib/hooks/useDescriptions';
 import type { RenameResult } from '@/lib/plan/title';
 import { MapView } from './MapView';
 import { PlaceList } from './PlaceList';
@@ -50,8 +51,14 @@ type Props = {
 };
 
 export function Planner({ initialPlan, onSave, onRename, plans, account }: Props) {
-  const [places, setPlaces] = useState<Place[]>(initialPlan.places);
-  const [route, setRoute] = useState<Route | null>(initialPlan.route);
+  const save = useAutosave({
+    planId: initialPlan.id,
+    initialDoc: { places: initialPlan.places, route: initialPlan.route },
+    initialVersion: initialPlan.version,
+    onSave,
+  });
+  const [places, setPlaces] = useState<Place[]>(save.doc.places);
+  const [route, setRoute] = useState<Route | null>(save.doc.route);
   const [title, setTitle] = useState(initialPlan.title);
   const [selectedStopId, setSelectedStopId] = useState<string | null>(null);
   const [selectionSource, setSelectionSource] = useState<'map' | 'list' | null>(null);
@@ -72,18 +79,13 @@ export function Planner({ initialPlan, onSave, onRename, plans, account }: Props
 
   useEffect(() => () => void (undoTimer.current && clearTimeout(undoTimer.current)), []);
 
-  const noop = useCallback(async () => ({ ok: true as const, version: initialPlan.version }), [
-    initialPlan.version,
-  ]);
-  const save = useAutosave({
-    enabled: !!onSave,
-    places,
-    route,
-    initialVersion: initialPlan.version,
+  const { update } = save;
+  useEffect(() => {
     // Writing on every frame of a reorder would be pointless traffic.
-    paused: dragging,
-    onSave: onSave ?? noop,
-  });
+    update?.({ places, route }, dragging);
+  }, [update, places, route, dragging]);
+
+  useDescriptions(places, setPlaces, dragging);
 
   // The alert names an action ("Reload the latest version") but role="alert" never
   // moves focus on its own — without this a keyboard/screen-reader user hears there's
@@ -304,7 +306,8 @@ export function Planner({ initialPlan, onSave, onRename, plans, account }: Props
 
       {save.status === 'error' && save.error && (
         <p className={styles.error} role="alert">
-          Could not save: {save.error}
+          Could not save: {save.error} Your changes are kept here and sent again after your next
+          change or when you reconnect.
         </p>
       )}
 
