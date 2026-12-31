@@ -1,24 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { toKml } from './kml';
 import { SAMPLE_PLAN } from '@/lib/fixtures/sample-plan';
-import type { Plan } from '@/lib/types';
-
-const unresolvedPlace: Plan['places'][number] = {
-  id: 'pl_unresolved',
-  raw: 'that ramen place near the station',
-  status: 'unresolved',
-  name: 'that ramen place near the station',
-  lat: null,
-  lon: null,
-  address: null,
-  osm: null,
-  wikidata: null,
-  wikipedia: null,
-  description: null,
-  notes: null,
-  origin: 'line',
-  addedAt: '2026-08-01T09:00:00.000Z',
-};
+import { UNRESOLVED_PLACE } from '@/lib/fixtures/place';
 
 describe('toKml', () => {
   it('includes every confirmed place by name', () => {
@@ -38,9 +21,9 @@ describe('toKml', () => {
   });
 
   it('skips unresolved places without crashing', () => {
-    const plan = { ...SAMPLE_PLAN, places: [...SAMPLE_PLAN.places, unresolvedPlace] };
+    const plan = { ...SAMPLE_PLAN, places: [...SAMPLE_PLAN.places, UNRESOLVED_PLACE] };
     const xml = toKml(plan);
-    expect(xml).not.toContain(unresolvedPlace.name);
+    expect(xml).not.toContain(UNRESOLVED_PLACE.name);
   });
 
   it('escapes a description containing an apostrophe', () => {

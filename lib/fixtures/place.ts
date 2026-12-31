@@ -26,3 +26,13 @@ export function place(
   };
   return { ...base, ...p };
 }
+
+/** A line the geocoder never matched: no coordinates, so maps and exports skip it. */
+export const UNRESOLVED_PLACE: Place = place({
+  id: 'pl_unresolved',
+  name: 'that ramen place near the station',
+  status: 'unresolved',
+  lat: null,
+  lon: null,
+  addedAt: '2026-08-01T09:00:00.000Z',
+});

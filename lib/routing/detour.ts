@@ -1,4 +1,5 @@
 import type { Place, Route } from '@/lib/types';
+import { isLocated } from '@/lib/plan/place';
 import { haversineDistance } from './haversine';
 
 const ASSUMED_KMH = 40; // city/regional default when the nearest leg has no timing of its own
@@ -19,9 +20,7 @@ export function estimateDetourMinutes(
   places: Place[],
   route: Route | null,
 ): DetourEstimate | null {
-  const confirmed = places.filter(
-    (p): p is Place & { lat: number; lon: number } => p.lat !== null && p.lon !== null,
-  );
+  const confirmed = places.filter(isLocated);
   if (confirmed.length < 2) return null;
 
   const legByFromId = new Map((route?.legs ?? []).map((leg) => [leg.fromId, leg]));

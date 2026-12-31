@@ -353,9 +353,12 @@
   flex: none;
   margin: 16px 16px 0;
 }
-.addStopInput {
+/* The panel's two text fields: add a stop, and filter the list. */
+.addStopInput,
+.filterField input {
   width: 100%;
   font: inherit;
+  /* 16px: below that, iOS zooms the whole page when the field takes focus. */
   font-size: 16px;
   color: var(--text);
   background: var(--field);
@@ -853,18 +856,6 @@
   padding: 10px 16px;
   background: var(--bg-sunken);
   border-bottom: 1px solid var(--border-hairline-strong);
-}
-.filterField input {
-  width: 100%;
-  font: inherit;
-  /* 16px: below that, iOS zooms the whole page when the field takes focus. */
-  font-size: 16px;
-  color: var(--text);
-  background: var(--field);
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius);
-  padding: 0 12px;
-  min-height: 40px;
 }
 /* Graphite filled chips (--secondary). */
 .jumpChips {

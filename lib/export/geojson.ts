@@ -1,11 +1,12 @@
 import type { Plan } from '@/lib/types';
+import { isLocated } from '@/lib/plan/place';
 
 export function toGeoJson(plan: Pick<Plan, 'places' | 'route'>): string {
   const features: GeoJSON.Feature[] = plan.places
-    .filter((p) => p.lat !== null && p.lon !== null)
+    .filter(isLocated)
     .map((p) => ({
       type: 'Feature',
-      geometry: { type: 'Point', coordinates: [p.lon as number, p.lat as number] },
+      geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
       properties: { name: p.name, description: p.description?.text ?? null },
     }));
 

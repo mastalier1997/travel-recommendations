@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { stubTiles } from './helpers';
 
 // The mobile bottom sheet (components/planner/BottomSheet.tsx): the handle and the
 // summary under it can be dragged. The sheet follows the pointer, then snaps open
@@ -8,9 +9,7 @@ import { test, expect, type Page } from '@playwright/test';
 test.use({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true });
 
 async function open(page: Page) {
-  await page.route('https://tiles.openfreemap.org/**', (route) =>
-    route.fulfill({ json: { version: 8, sources: {}, layers: [] } }),
-  );
+  await stubTiles(page);
   await page.goto('/dev/fixture/sample');
   await expect(page.getByRole('button', { name: 'Expand stops list' })).toBeVisible();
 }

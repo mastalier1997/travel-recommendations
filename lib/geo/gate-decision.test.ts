@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { decideWait, MAX_WAIT_MS } from './gate-decision';
+import { decideWait, MAX_WAIT_MS, RateLimitedError, rateLimitedResponse } from './gate-decision';
 
 const at = (ms: number) => new Date(ms);
 
@@ -30,5 +30,18 @@ describe('decideWait', () => {
   it('bails on a deeply queued slot', () => {
     const decision = decideWait(at(60_000), at(0));
     expect(decision).toEqual({ action: 'bail', retryAfterMs: 60_000 });
+  });
+});
+
+describe('rateLimitedResponse', () => {
+  it('turns a full queue into a 429 that says when to retry', async () => {
+    const res = rateLimitedResponse(new RateLimitedError(6000));
+    expect(res.status).toBe(429);
+    expect(await res.json()).toEqual({ error: 'Geocoder is busy — try again shortly.', retryAfterMs: 6000 });
+  });
+
+  it('rethrows anything else', () => {
+    const err = new Error('rate gate failed');
+    expect(() => rateLimitedResponse(err)).toThrow(err);
   });
 });

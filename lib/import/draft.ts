@@ -46,25 +46,10 @@ export function draftReducer(draft: ImportDraft, action: DraftAction): ImportDra
       return updateRow(draft, action.rowId, (row) => ({ ...row, state: 'error', error: action.error }));
 
     case 'retry':
-      return updateRow(draft, action.rowId, (row) => ({
-        ...row,
-        state: 'pending',
-        error: undefined,
-        candidates: [],
-        selectedIndex: null,
-        decision: null,
-      }));
+      return updateRow(draft, action.rowId, requeue);
 
     case 'retype':
-      return updateRow(draft, action.rowId, (row) => ({
-        ...row,
-        raw: action.raw,
-        state: 'pending',
-        error: undefined,
-        candidates: [],
-        selectedIndex: null,
-        decision: null,
-      }));
+      return updateRow(draft, action.rowId, (row) => ({ ...requeue(row), raw: action.raw }));
 
     case 'select-candidate':
       return updateRow(draft, action.rowId, (row) =>
@@ -86,6 +71,11 @@ export function draftReducer(draft: ImportDraft, action: DraftAction): ImportDra
     default:
       return draft;
   }
+}
+
+/** Back to 'pending', with the last lookup's results and the decision thrown away. */
+function requeue(row: DraftRow): DraftRow {
+  return { ...row, state: 'pending', error: undefined, candidates: [], selectedIndex: null, decision: null };
 }
 
 function updateRow(draft: ImportDraft, rowId: string, fn: (row: DraftRow) => DraftRow): ImportDraft {

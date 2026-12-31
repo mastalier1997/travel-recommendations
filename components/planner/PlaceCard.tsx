@@ -5,6 +5,7 @@ import { CSS } from '@dnd-kit/utilities';
 import type { Place, RouteLeg } from '@/lib/types';
 import { formatDistance, formatLegDuration } from '@/lib/format';
 import { labelForOsmTag } from '@/lib/content/osm-labels';
+import { placeName } from '@/lib/plan/place';
 import { CardActions } from './CardActions';
 import styles from './planner.module.css';
 
@@ -66,7 +67,7 @@ export function PlaceCard({
 
   const unresolved = place.status === 'unresolved';
   const meta = [regionLabel(place), categoryLabel(place)].filter(Boolean).join(' · ');
-  const displayName = unresolved ? place.raw : place.name;
+  const displayName = placeName(place);
   const unreachableReasonId = unreachable ? `unreachable-${place.id}` : undefined;
 
   return (

@@ -1,9 +1,10 @@
 import type { Plan } from '@/lib/types';
+import { isLocated } from '@/lib/plan/place';
 import { escapeXml } from './xml';
 
 export function toKml(plan: Pick<Plan, 'title' | 'places' | 'route'>): string {
   const placemarks = plan.places
-    .filter((p) => p.lat !== null && p.lon !== null)
+    .filter(isLocated)
     .map(
       (p) => `    <Placemark>
       <name>${escapeXml(p.name)}</name>

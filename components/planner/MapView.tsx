@@ -8,8 +8,10 @@ import { useAccentPreference, useResolvedTheme } from '@/lib/hooks/useTheme';
 import { resolveAccent } from '@/lib/theme/accent';
 import { MAP_COLORS, mapStyleUrl, resolveMapTheme } from '@/lib/map/mapTheme';
 import { groupByCountry } from '@/lib/plan/groupByCountry';
+import { isLocated } from '@/lib/plan/place';
 import { clusterByGroup } from '@/lib/map/clusterByGroup';
 import { scaleBar } from '@/lib/map/scale';
+import { unwrapDx } from '@/lib/map/mercator';
 import { basemapLayerIds } from '@/lib/map/basemapLayers';
 import styles from './planner.module.css';
 
@@ -127,7 +129,7 @@ export function MapView({
     // of that fixed view (Kyoto) to download first. On a cold cache, or with one
     // slow tile from the keyless tile server, the user stared at an empty map of
     // Japan with every pin off-screen until a refresh served those tiles from cache.
-    const initialPts = placesRef.current.filter((p) => p.lat !== null && p.lon !== null);
+    const initialPts = placesRef.current.filter(isLocated);
     const { width: initW, height: initH } = containerRef.current.getBoundingClientRect();
     const fitsNow = canFitInto(initW, initH, fitOptionsRef.current);
     const map = new maplibregl.Map({
@@ -217,7 +219,7 @@ export function MapView({
       // autoFitRef above). Too small to fit into at all (MapLibre would just warn
       // and leave the camera put) waits for the next, real size.
       if (autoFitRef.current && canFitInto(width, height, fitOptionsRef.current)) {
-        const pts = placesRef.current.filter((p) => p.lat !== null && p.lon !== null);
+        const pts = placesRef.current.filter(isLocated);
         if (pts.length) {
           fitTo(map, pts, true, fitOptionsRef.current);
           fittedRef.current = true;
@@ -478,7 +480,7 @@ export function MapView({
     if (!map) return;
     const optionsChanged = lastFitOptionsRef.current !== fitOptions;
     lastFitOptionsRef.current = fitOptions;
-    const pts = places.filter((p) => p.lat !== null && p.lon !== null);
+    const pts = places.filter(isLocated);
     // Every stop gone: whatever the camera shows now belongs to a trip that no
     // longer exists, so the next first stop gets fitted again like a new plan's.
     if (pts.length === 0) {
@@ -498,7 +500,7 @@ export function MapView({
   useEffect(() => {
     const map = mapRef.current;
     const p = places.find((x) => x.id === selectedStopId);
-    if (!map || !p || p.lat === null || p.lon === null) return;
+    if (!map || !p || !isLocated(p)) return;
     const to = { center: [p.lon, p.lat] as [number, number], zoom: Math.max(map.getZoom(), 12) };
     autoFitRef.current = false;
     if (reducedMotion) map.jumpTo(to);
@@ -530,7 +532,7 @@ export function MapView({
     if (!map) return;
     // Back to the automatic fit: it follows container resizes again until the next move.
     autoFitRef.current = fittedRef.current = true;
-    fitTo(map, places.filter((p) => p.lat !== null), reducedMotion, fitOptions);
+    fitTo(map, places, reducedMotion, fitOptions);
   };
 
   const scale = scaleBar(mapZoom, centerLat);
@@ -625,7 +627,7 @@ function canFitInto(width: number, height: number, { padding: pad }: FitOptions)
 }
 
 function fitTo(map: maplibregl.Map, places: Place[], instant: boolean, options: maplibregl.FitBoundsOptions) {
-  const pts = places.filter((p) => p.lat !== null && p.lon !== null);
+  const pts = places.filter(isLocated);
   if (pts.length === 0) return;
   map.fitBounds(boundsFor(pts), { ...options, duration: instant ? 0 : 500 });
 }
@@ -639,12 +641,7 @@ function boundsFor(pts: Place[]): LngLatBoundsLike {
   // the globe. maplibregl.LngLatBounds represents a crossing box as west > east —
   // wrapping each unwrapped extreme back into [-180, 180) produces exactly that.
   const first = pts[0].lon as number;
-  const unwrappedLons = pts.map((p) => {
-    let d = (p.lon as number) - first;
-    if (d > 180) d -= 360;
-    if (d < -180) d += 360;
-    return first + d;
-  });
+  const unwrappedLons = pts.map((p) => first + unwrapDx((p.lon as number) - first, 360));
   const wrap = (lon: number) => (((lon + 180) % 360) + 360) % 360 - 180;
   return [
     [wrap(Math.min(...unwrappedLons)), Math.min(...lats)],

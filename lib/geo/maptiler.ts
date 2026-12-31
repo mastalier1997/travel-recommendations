@@ -1,4 +1,5 @@
 import type { Candidate, OsmRef } from '@/lib/types';
+import { isOsmType } from './nominatim';
 
 const BASE_URL = 'https://api.maptiler.com/geocoding';
 
@@ -77,8 +78,4 @@ function toOsmRef(f: MapTilerFeature, category: string): OsmRef | null {
   const id = f.properties?.osm_id;
   if (!isOsmType(type) || id == null) return null;
   return { type, id, class: category, tag: category };
-}
-
-function isOsmType(v: unknown): v is OsmRef['type'] {
-  return v === 'node' || v === 'way' || v === 'relation';
 }

@@ -1,3 +1,5 @@
+import type { ApiError } from '@/lib/types';
+
 export type RateGateProvider = 'nominatim' | 'overpass';
 
 /** Margin over each provider's own rate policy, keyed by provider — Nominatim's
@@ -14,6 +16,16 @@ export class RateLimitedError extends Error {
   constructor(public retryAfterMs: number) {
     super('Geocoder is busy — try again shortly.');
   }
+}
+
+/** For an API route's catch around waitForSlot: a full queue becomes a 429, anything
+ * else is rethrown. */
+export function rateLimitedResponse(err: unknown): Response {
+  if (!(err instanceof RateLimitedError)) throw err;
+  return Response.json(
+    { error: err.message, retryAfterMs: err.retryAfterMs } satisfies ApiError,
+    { status: 429 },
+  );
 }
 
 export type WaitDecision =

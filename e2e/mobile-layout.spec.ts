@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { stubTiles } from './helpers';
 
 // Pixel 9 portrait. hasTouch makes `(pointer: coarse)` match, which is what turns
 // on Graphite's 44px touch targets.
@@ -17,10 +18,7 @@ function overlaps(a: { x: number; y: number; width: number; height: number }, b:
 }
 
 async function gotoPlanner(page: Page) {
-  // Keep the map deterministic and offline: an empty style, no tiles.
-  await page.route('https://tiles.openfreemap.org/**', (route) =>
-    route.fulfill({ json: { version: 8, sources: {}, layers: [] } }),
-  );
+  await stubTiles(page);
   await page.goto('/dev/fixture/multi-country');
   // The server renders the desktop layout; the mobile one (with the bottom sheet)
   // replaces it right after hydration. Measure only once it has.

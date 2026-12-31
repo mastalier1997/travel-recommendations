@@ -4,12 +4,7 @@
  * JSON without a network mock — same split used for Nominatim in lib/geo/.
  */
 
-function wikimediaHeaders(): HeadersInit {
-  // Same shared contact used for Nominatim — one identifying UA for every
-  // outbound API call this app makes, not a Nominatim-specific concept.
-  const contact = process.env.NOMINATIM_CONTACT ?? 'no-contact-configured';
-  return { 'User-Agent': `Wanderlist/1 (${contact})` };
-}
+import { userAgentHeaders } from '@/lib/geo/user-agent';
 
 // ---------------------------------------------------------------------------
 // Wikipedia REST summary
@@ -54,7 +49,7 @@ export function parseSummary(json: unknown, lang: string, title: string): Summar
 
 export async function fetchSummary(title: string, lang: string): Promise<Summary | null> {
   const url = `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`;
-  const res = await fetch(url, { headers: wikimediaHeaders() });
+  const res = await fetch(url, { headers: userAgentHeaders() });
   if (!res.ok) return null;
   return parseSummary(await res.json(), lang, title);
 }
@@ -82,7 +77,7 @@ export async function resolveEnglishTitle(qid: string): Promise<string | null> {
   url.searchParams.set('sitefilter', 'enwiki');
   url.searchParams.set('format', 'json');
 
-  const res = await fetch(url, { headers: wikimediaHeaders() });
+  const res = await fetch(url, { headers: userAgentHeaders() });
   if (!res.ok) return null;
   return parseEnglishTitle(await res.json(), qid);
 }
@@ -109,7 +104,7 @@ export async function fetchWikidataDescription(qid: string): Promise<string | nu
   url.searchParams.set('languages', 'en');
   url.searchParams.set('format', 'json');
 
-  const res = await fetch(url, { headers: wikimediaHeaders() });
+  const res = await fetch(url, { headers: userAgentHeaders() });
   if (!res.ok) return null;
   return parseWikidataDescription(await res.json(), qid);
 }
@@ -139,7 +134,7 @@ export async function geosearchNear(
   url.searchParams.set('gslimit', '5');
   url.searchParams.set('format', 'json');
 
-  const res = await fetch(url, { headers: wikimediaHeaders() });
+  const res = await fetch(url, { headers: userAgentHeaders() });
   if (!res.ok) return [];
   return parseGeosearch(await res.json());
 }

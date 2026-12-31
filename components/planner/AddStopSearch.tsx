@@ -3,6 +3,7 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import type { Candidate, NearbyPoi, Place, Route } from '@/lib/types';
 import { corridorAroundStop, buildSuggestions, type StopSuggestion } from '@/lib/plan/suggest';
+import { isLocated } from '@/lib/plan/place';
 import { estimateDetourMinutes } from '@/lib/routing/detour';
 import { labelForOsmTag } from '@/lib/content/osm-labels';
 import styles from './planner.module.css';
@@ -308,7 +309,7 @@ function toPlace(option: Option, now: string = new Date().toISOString()): Place 
 function lastConfirmedPoint(places: Place[]): { lat: number; lon: number } | null {
   for (let i = places.length - 1; i >= 0; i--) {
     const p = places[i];
-    if (p.lat !== null && p.lon !== null) return { lat: p.lat, lon: p.lon };
+    if (isLocated(p)) return { lat: p.lat, lon: p.lon };
   }
   return null;
 }
