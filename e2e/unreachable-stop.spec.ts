@@ -1,4 +1,5 @@
-import { test, expect, type Page, type Route as PWRoute } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+import { stubOptimizeFailure } from './helpers';
 
 // app/api/optimize/route.ts's OsrmUnroutableError-with-diagnosis path (a stop
 // whose coordinate can't attach to any road at all) can't be reached through
@@ -6,12 +7,6 @@ import { test, expect, type Page, type Route as PWRoute } from '@playwright/test
 // /api/optimize is what actually exercises the 422 branch this suite is
 // testing, same idea as MOCK itself: no network, deterministic, but this time
 // hitting the failure path on purpose.
-async function stubOptimizeFailure(page: Page, body: Record<string, unknown>) {
-  await page.route('**/api/optimize', (route: PWRoute) =>
-    route.fulfill({ status: 422, contentType: 'application/json', body: JSON.stringify(body) }),
-  );
-}
-
 const optimizeButton = (page: Page) => page.getByRole('button', { name: /^(Optimize route|Re-optimize)$/ });
 
 // A road gap between two otherwise-fine stops (e.g. Kuala Lumpur -> Jakarta) is

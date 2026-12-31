@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { stubOptimizeFailure } from './helpers';
 
 // Contrast is computed, not just structural — a pass in light tells you nothing about
 // dark. Every fixture route runs under both color schemes.
@@ -72,14 +73,7 @@ for (const scheme of SCHEMES) {
       await page.addInitScript((id) => localStorage.setItem('wanderlist:accent', id), accent);
       await page.emulateMedia({ colorScheme: scheme });
       await page.goto('/dev/fixture/sample');
-      // MOCK always succeeds; stub the client's own call to reach the failure banner.
-      await page.route('**/api/optimize', (route) =>
-        route.fulfill({
-          status: 422,
-          contentType: 'application/json',
-          body: JSON.stringify({ error: 'Unreachable.', unreachable: { stopId: 'pl_fushimi' } }),
-        }),
-      );
+      await stubOptimizeFailure(page, { error: 'Unreachable.', unreachable: { stopId: 'pl_fushimi' } });
       await page.getByRole('button', { name: /^(Optimize route|Re-optimize)$/ }).click();
       await expect(page.getByRole('button', { name: 'Remove Fushimi Inari Taisha from plan' })).toBeVisible();
       const results = await new AxeBuilder({ page }).analyze();

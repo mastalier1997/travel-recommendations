@@ -1,24 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { toGpx } from './gpx';
 import { SAMPLE_PLAN } from '@/lib/fixtures/sample-plan';
-import type { Plan } from '@/lib/types';
-
-const unresolvedPlace: Plan['places'][number] = {
-  id: 'pl_unresolved',
-  raw: 'that ramen place near the station',
-  status: 'unresolved',
-  name: 'that ramen place near the station',
-  lat: null,
-  lon: null,
-  address: null,
-  osm: null,
-  wikidata: null,
-  wikipedia: null,
-  description: null,
-  notes: null,
-  origin: 'line',
-  addedAt: '2026-08-01T09:00:00.000Z',
-};
+import { UNRESOLVED_PLACE } from '@/lib/fixtures/place';
 
 describe('toGpx', () => {
   it('includes a wpt for every confirmed place', () => {
@@ -41,7 +24,7 @@ describe('toGpx', () => {
   });
 
   it('skips unresolved places without crashing', () => {
-    const plan = { ...SAMPLE_PLAN, places: [...SAMPLE_PLAN.places, unresolvedPlace] };
+    const plan = { ...SAMPLE_PLAN, places: [...SAMPLE_PLAN.places, UNRESOLVED_PLACE] };
     const gpx = toGpx(plan);
     expect(gpx.match(/<wpt /g)?.length).toBe(SAMPLE_PLAN.places.length);
   });

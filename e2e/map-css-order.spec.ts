@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'fs';
 import path from 'path';
+import { stubTiles } from './helpers';
 
 // Regression guard for "the map is empty after I open a plan, fine after F5".
 //
@@ -22,9 +23,7 @@ const MAPLIBRE_CSS = readFileSync(
 );
 
 async function open(page: Page) {
-  await page.route('https://tiles.openfreemap.org/**', (route) =>
-    route.fulfill({ json: { version: 8, sources: {}, layers: [] } }),
-  );
+  await stubTiles(page);
   await page.goto('/dev/fixture/multi-country');
   await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible();
 }
