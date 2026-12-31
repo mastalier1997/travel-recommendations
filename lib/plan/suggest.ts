@@ -2,6 +2,7 @@ import type { NearbyPoi, Place, Route } from '@/lib/types';
 import type { Point } from '@/lib/geo/simplify';
 import { haversineDistance } from '@/lib/routing/haversine';
 import { estimateDetourMinutes } from '@/lib/routing/detour';
+import { isLocated } from '@/lib/plan/place';
 
 const DEFAULT_LEG_WINDOW = 2;
 const ALREADY_ADDED_RADIUS_M = 75;
@@ -27,9 +28,7 @@ export function corridorAroundStop(
   anchorId: string | null,
   legWindow = DEFAULT_LEG_WINDOW,
 ): Point[] {
-  const confirmed = places.filter(
-    (p): p is Place & { lat: number; lon: number } => p.lat !== null && p.lon !== null,
-  );
+  const confirmed = places.filter(isLocated);
   if (confirmed.length === 0) return [];
 
   const anchorIndex = anchorId ? confirmed.findIndex((p) => p.id === anchorId) : -1;
@@ -55,7 +54,7 @@ export function buildSuggestions(pois: NearbyPoi[], places: Place[], route: Rout
 function isAlreadyAdded(poi: NearbyPoi, places: Place[]): boolean {
   return places.some((p) => {
     if (p.osm && poi.osm && p.osm.type === poi.osm.type && p.osm.id === poi.osm.id) return true;
-    if (p.lat === null || p.lon === null) return false;
+    if (!isLocated(p)) return false;
     return haversineDistance({ lat: p.lat, lon: p.lon }, poi) <= ALREADY_ADDED_RADIUS_M;
   });
 }

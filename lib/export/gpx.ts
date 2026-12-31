@@ -1,9 +1,10 @@
 import type { Plan } from '@/lib/types';
+import { isLocated } from '@/lib/plan/place';
 import { escapeXml } from './xml';
 
 export function toGpx(plan: Pick<Plan, 'title' | 'places' | 'route'>): string {
   const waypoints = plan.places
-    .filter((p) => p.lat !== null && p.lon !== null)
+    .filter(isLocated)
     .map(
       (p) => `  <wpt lat="${p.lat}" lon="${p.lon}">
     <name>${escapeXml(p.name)}</name>

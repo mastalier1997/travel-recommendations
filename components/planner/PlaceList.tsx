@@ -22,6 +22,7 @@ import {
 import type { Place, Route } from '@/lib/types';
 import { groupByCountry, groupKey, type CountryGroup } from '@/lib/plan/groupByCountry';
 import { formatDistance, formatDurationLong, formatLegDuration } from '@/lib/format';
+import { placeName } from '@/lib/plan/place';
 import { PlaceCard } from './PlaceCard';
 import styles from './planner.module.css';
 
@@ -116,7 +117,7 @@ export function PlaceList({
 
   const nameOf = (id: unknown) => {
     const p = placesRef.current.find((x) => x.id === id);
-    return p ? (p.status === 'unresolved' ? p.raw : p.name) : 'stop';
+    return p ? placeName(p) : 'stop';
   };
   const posOf = (id: unknown) => placesRef.current.findIndex((x) => x.id === id) + 1;
 
@@ -227,28 +228,34 @@ export function PlaceList({
 
   const filterLower = filter.trim().toLowerCase();
   const matches = (p: Place) =>
-    !filterLower || (p.status === 'unresolved' ? p.raw : p.name).toLowerCase().includes(filterLower);
+    !filterLower || placeName(p).toLowerCase().includes(filterLower);
+
+  // The drag-and-drop list itself, identical whether or not it is split by country.
+  const sortableList = (ids: string[], items: React.ReactNode) => (
+    <DndContext
+      id="stops-dnd"
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      modifiers={[restrictToVerticalAxis, restrictToParentElement]}
+      accessibility={{ announcements, screenReaderInstructions: instructions }}
+      onDragStart={() => onDragStateChange(true)}
+      onDragCancel={() => onDragStateChange(false)}
+      onDragEnd={handleDragEnd}
+    >
+      <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+        <ol className={styles.list} role="list">
+          {items}
+        </ol>
+      </SortableContext>
+    </DndContext>
+  );
 
   // Not grouped: the common case (one region, or no countryCode data at all) renders
   // exactly as it always has — a flat sortable list, no header/filter/chip chrome.
   if (!grouped) {
-    return (
-      <DndContext
-        id="stops-dnd"
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        modifiers={[restrictToVerticalAxis, restrictToParentElement]}
-        accessibility={{ announcements, screenReaderInstructions: instructions }}
-        onDragStart={() => onDragStateChange(true)}
-        onDragCancel={() => onDragStateChange(false)}
-        onDragEnd={handleDragEnd}
-      >
-        <SortableContext items={places.map((p) => p.id)} strategy={verticalListSortingStrategy}>
-          <ol className={styles.list} role="list">
-            {places.map((p, i) => card(p, i))}
-          </ol>
-        </SortableContext>
-      </DndContext>
+    return sortableList(
+      places.map((p) => p.id),
+      places.map((p, i) => card(p, i)),
     );
   }
 
@@ -294,107 +301,95 @@ export function PlaceList({
         </nav>
       </div>
 
-      <DndContext
-        id="stops-dnd"
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        modifiers={[restrictToVerticalAxis, restrictToParentElement]}
-        accessibility={{ announcements, screenReaderInstructions: instructions }}
-        onDragStart={() => onDragStateChange(true)}
-        onDragCancel={() => onDragStateChange(false)}
-        onDragEnd={handleDragEnd}
-      >
-        <SortableContext items={visibleIds} strategy={verticalListSortingStrategy}>
-          <ol className={styles.list} role="list">
-            {groups.map((g) => {
-              const key = groupKey(g);
-              const isCollapsed = collapsed.has(key);
-              const shownPlaces = g.places.filter(matches);
-              const visiblePlaces = visiblePlacesFor(g);
-              const isPeeking = !isCollapsed && visiblePlaces.length < shownPlaces.length;
+      {sortableList(
+        visibleIds,
+        groups.map((g) => {
+          const key = groupKey(g);
+          const isCollapsed = collapsed.has(key);
+          const shownPlaces = g.places.filter(matches);
+          const visiblePlaces = visiblePlacesFor(g);
+          const isPeeking = !isCollapsed && visiblePlaces.length < shownPlaces.length;
 
-              return (
-                <li key={key} id={key} className={styles.countryGroup} aria-labelledby={`${key}-h`}>
-                  {g.entryLeg && (
-                    <p
-                      className={g.entryLeg.mode === 'direct' ? styles.directRow : styles.borderRow}
-                      data-leg-mode={g.entryLeg.mode === 'direct' ? 'direct' : undefined}
-                    >
-                      {g.entryLeg.mode === 'direct' ? (
-                        <>
-                          Direct line · {nameById.get(g.entryLeg.fromId)} → {nameById.get(g.entryLeg.toId)} ·{' '}
-                          {formatDistance(g.entryLeg.distanceM)} straight line · no road route found · crossing into{' '}
-                          {g.countryLabel}
-                          <strong> · Not driving distance or time</strong>
-                        </>
-                      ) : (
-                        <>
-                          {formatDistance(g.entryLeg.distanceM)} · {formatLegDuration(g.entryLeg.durationS)} ·
-                          crossing into {g.countryLabel}
-                        </>
-                      )}
-                    </p>
+          return (
+            <li key={key} id={key} className={styles.countryGroup} aria-labelledby={`${key}-h`}>
+              {g.entryLeg && (
+                <p
+                  className={g.entryLeg.mode === 'direct' ? styles.directRow : styles.borderRow}
+                  data-leg-mode={g.entryLeg.mode === 'direct' ? 'direct' : undefined}
+                >
+                  {g.entryLeg.mode === 'direct' ? (
+                    <>
+                      Direct line · {nameById.get(g.entryLeg.fromId)} → {nameById.get(g.entryLeg.toId)} ·{' '}
+                      {formatDistance(g.entryLeg.distanceM)} straight line · no road route found · crossing into{' '}
+                      {g.countryLabel}
+                      <strong> · Not driving distance or time</strong>
+                    </>
+                  ) : (
+                    <>
+                      {formatDistance(g.entryLeg.distanceM)} · {formatLegDuration(g.entryLeg.durationS)} ·
+                      crossing into {g.countryLabel}
+                    </>
                   )}
+                </p>
+              )}
 
-                  <h3
-                    id={`${key}-h`}
-                    tabIndex={-1}
-                    className={styles.countryHeading}
-                    style={{ top: controlsH, scrollMarginTop: controlsH + 8 }}
-                    ref={(el) => {
-                      if (el) headingRefs.current.set(key, el);
-                      else headingRefs.current.delete(key);
-                    }}
-                  >
-                    <button
-                      type="button"
-                      className={styles.countryToggle}
-                      aria-expanded={!isCollapsed}
-                      aria-controls={`${key}-body`}
-                      onClick={() => toggleCollapse(key)}
-                    >
-                      <span aria-hidden="true">{isCollapsed ? '▸' : '▾'}</span>
-                      {g.countryLabel} · {g.places.length} stop{g.places.length === 1 ? '' : 's'} ·{' '}
-                      {formatDistance(g.distanceM)} · {formatDurationLong(g.durationS)}
-                      {g.hasDirectLeg ? ', excludes a direct-line leg with no road route' : ''}
-                      {isCollapsed ? ', collapsed' : ''}
-                    </button>
-                  </h3>
+              <h3
+                id={`${key}-h`}
+                tabIndex={-1}
+                className={styles.countryHeading}
+                style={{ top: controlsH, scrollMarginTop: controlsH + 8 }}
+                ref={(el) => {
+                  if (el) headingRefs.current.set(key, el);
+                  else headingRefs.current.delete(key);
+                }}
+              >
+                <button
+                  type="button"
+                  className={styles.countryToggle}
+                  aria-expanded={!isCollapsed}
+                  aria-controls={`${key}-body`}
+                  onClick={() => toggleCollapse(key)}
+                >
+                  <span aria-hidden="true">{isCollapsed ? '▸' : '▾'}</span>
+                  {g.countryLabel} · {g.places.length} stop{g.places.length === 1 ? '' : 's'} ·{' '}
+                  {formatDistance(g.distanceM)} · {formatDurationLong(g.durationS)}
+                  {g.hasDirectLeg ? ', excludes a direct-line leg with no road route' : ''}
+                  {isCollapsed ? ', collapsed' : ''}
+                </button>
+              </h3>
 
-                  {!isCollapsed && (
-                    <ol id={`${key}-body`} role="list" className={styles.list}>
-                      {visiblePlaces.map((p) => {
-                        const globalIndex = places.findIndex((x) => x.id === p.id);
-                        const suppressLeg = !!g.entryLeg && p.id === g.places[0].id;
-                        return card(p, globalIndex, { dragDisabled: !!filterLower, suppressLeg });
-                      })}
-                    </ol>
-                  )}
+              {!isCollapsed && (
+                <ol id={`${key}-body`} role="list" className={styles.list}>
+                  {visiblePlaces.map((p) => {
+                    const globalIndex = places.findIndex((x) => x.id === p.id);
+                    const suppressLeg = !!g.entryLeg && p.id === g.places[0].id;
+                    return card(p, globalIndex, { dragDisabled: !!filterLower, suppressLeg });
+                  })}
+                </ol>
+              )}
 
-                  {isPeeking && (
-                    <button
-                      type="button"
-                      className={styles.peekMore}
-                      aria-controls={`${key}-body`}
-                      onClick={() => expandPeek(key, shownPlaces[visiblePlaces.length].id)}
-                    >
-                      <span className={styles.peekMoreTitle}>
-                        +{shownPlaces.length - visiblePlaces.length} more in {g.countryLabel}
-                      </span>
-                      <span className={styles.peekMoreNames}>
-                        {shownPlaces
-                          .slice(visiblePlaces.length)
-                          .map((p) => (p.status === 'unresolved' ? p.raw : p.name))
-                          .join(' · ')}
-                      </span>
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        </SortableContext>
-      </DndContext>
+              {isPeeking && (
+                <button
+                  type="button"
+                  className={styles.peekMore}
+                  aria-controls={`${key}-body`}
+                  onClick={() => expandPeek(key, shownPlaces[visiblePlaces.length].id)}
+                >
+                  <span className={styles.peekMoreTitle}>
+                    +{shownPlaces.length - visiblePlaces.length} more in {g.countryLabel}
+                  </span>
+                  <span className={styles.peekMoreNames}>
+                    {shownPlaces
+                      .slice(visiblePlaces.length)
+                      .map(placeName)
+                      .join(' · ')}
+                  </span>
+                </button>
+              )}
+            </li>
+          );
+        }),
+      )}
 
       {!filterLower && visibleCount < totalMatches && (
         <div className={styles.expandAllRow}>

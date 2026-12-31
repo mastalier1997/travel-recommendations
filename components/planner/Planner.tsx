@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { OptimizeResponse, Plan, Place, Route, UnreachableDiagnosis } from '@/lib/types';
 import { isRouteStale, orderHash } from '@/lib/routing/order';
+import { isLocated, placeName } from '@/lib/plan/place';
 import { focusIndexAfterRemove, insertAt, moveTo, removeAt } from '@/lib/plan/reorder';
 import { useIsMobile, usePrefersReducedMotion } from '@/lib/hooks/useMediaQuery';
 import { useAutosave, type SaveResult } from '@/lib/hooks/useAutosave';
@@ -20,7 +21,7 @@ const UNDO_MS = 10_000;
 
 function nameForId(places: Place[], id: string): string | null {
   const p = places.find((x) => x.id === id);
-  return p ? (p.status === 'unresolved' ? p.raw : p.name) : null;
+  return p ? placeName(p) : null;
 }
 
 /** The server can only send an id (see OptimizeRequest — no place names cross
@@ -177,8 +178,8 @@ export function Planner({ initialPlan, onSave, onRename, plans, account }: Props
 
   const optimize = useCallback(async () => {
     const stops = places
-      .filter((p) => p.lat !== null && p.lon !== null)
-      .map((p) => ({ id: p.id, lat: p.lat as number, lon: p.lon as number }));
+      .filter(isLocated)
+      .map((p) => ({ id: p.id, lat: p.lat, lon: p.lon }));
     if (stops.length < 2) return;
 
     setBusy(true);
@@ -216,7 +217,7 @@ export function Planner({ initialPlan, onSave, onRename, plans, account }: Props
   const undoRow = removed && (
     <div className={styles.undo}>
       <p role="status">
-        Removed {removed.place.status === 'unresolved' ? removed.place.raw : removed.place.name}.{' '}
+        Removed {placeName(removed.place)}.{' '}
         {places.length} stop{places.length === 1 ? '' : 's'} remaining.
       </p>
       <button type="button" className={styles.undoBtn} onClick={undoRemove}>

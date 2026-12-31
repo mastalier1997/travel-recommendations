@@ -1,5 +1,6 @@
 import type { Place } from '@/lib/types';
 import { groupKey, type CountryGroup } from '@/lib/plan/groupByCountry';
+import { isLocated } from '@/lib/plan/place';
 import { pixelDistance, lonLatCentroid } from './mercator';
 
 /** Screen-pixel radius, measured from a run's anchor stop, within which the next
@@ -108,8 +109,8 @@ function cluster(g: CountryGroup, run: { place: Place & { lat: number; lon: numb
 function resolvedWithOrdinal(g: CountryGroup): { place: Place & { lat: number; lon: number }; ordinal: number }[] {
   const out: { place: Place & { lat: number; lon: number }; ordinal: number }[] = [];
   g.places.forEach((place, i) => {
-    if (place.lat !== null && place.lon !== null) {
-      out.push({ place: place as Place & { lat: number; lon: number }, ordinal: g.startIndex + i + 1 });
+    if (isLocated(place)) {
+      out.push({ place, ordinal: g.startIndex + i + 1 });
     }
   });
   return out;

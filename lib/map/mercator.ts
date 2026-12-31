@@ -46,10 +46,7 @@ export function lonLatCentroid(points: { lon: number; lat: number }[]): { lon: n
   let lonSum = first.lon;
   let latSum = first.lat;
   for (const p of rest) {
-    let d = p.lon - first.lon;
-    if (d > 180) d -= 360;
-    if (d < -180) d += 360;
-    lonSum += first.lon + d;
+    lonSum += first.lon + unwrapDx(p.lon - first.lon, 360);
     latSum += p.lat;
   }
   const lon = ((lonSum / points.length + 540) % 360) - 180;
