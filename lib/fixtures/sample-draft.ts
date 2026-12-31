@@ -37,7 +37,3 @@ export const SAMPLE_DRAFT: ImportDraft = {
   ],
   createdAt: '2026-08-01T08:55:00.000Z',
 };
-
-/** Rows the user still has to decide on — the sticky bar's count. */
-export const unresolvedCount = (d: ImportDraft) =>
-  d.rows.filter((r) => r.decision === null).length;

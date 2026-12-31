@@ -39,6 +39,23 @@ export function CandidateRow({ row, otherPoints, onSelectCandidate, onSkip, onRe
     );
   }
 
+  // The two ways out when there is nothing to choose between: a failed lookup or no matches.
+  const skipAndRemove = (
+    <>
+      <button type="button" className={styles.skipBtn} onClick={onSkip}>
+        Skip &mdash; keep &ldquo;{row.raw}&rdquo; as plain text
+      </button>
+      <button
+        type="button"
+        className={styles.removeBtn}
+        aria-label={`Remove "${row.raw}" from this import`}
+        onClick={onRemove}
+      >
+        Remove
+      </button>
+    </>
+  );
+
   if (row.state === 'error') {
     return (
       <div id={`resolve-${row.id}`} className={styles.fieldset}>
@@ -50,17 +67,7 @@ export function CandidateRow({ row, otherPoints, onSelectCandidate, onSkip, onRe
           <button type="button" className={styles.retryBtn} onClick={onRetry}>
             Retry
           </button>
-          <button type="button" className={styles.skipBtn} onClick={onSkip}>
-            Skip &mdash; keep &ldquo;{row.raw}&rdquo; as plain text
-          </button>
-          <button
-            type="button"
-            className={styles.removeBtn}
-            aria-label={`Remove "${row.raw}" from this import`}
-            onClick={onRemove}
-          >
-            Remove
-          </button>
+          {skipAndRemove}
         </div>
       </div>
     );
@@ -90,17 +97,7 @@ export function CandidateRow({ row, otherPoints, onSelectCandidate, onSkip, onRe
           <button type="submit">Search again</button>
         </form>
         <div className={styles.rowActions}>
-          <button type="button" className={styles.skipBtn} onClick={onSkip}>
-            Skip &mdash; keep &ldquo;{row.raw}&rdquo; as plain text
-          </button>
-          <button
-            type="button"
-            className={styles.removeBtn}
-            aria-label={`Remove "${row.raw}" from this import`}
-            onClick={onRemove}
-          >
-            Remove
-          </button>
+          {skipAndRemove}
         </div>
       </div>
     );

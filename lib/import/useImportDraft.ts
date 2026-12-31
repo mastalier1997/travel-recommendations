@@ -74,31 +74,25 @@ export function useImportDraft(planId: string, geocode: Geocoder = fetchGeocoder
   // silently stranding every row it just added in 'pending' forever. `draft` being
   // one render behind (e.g. a remove-row that lands in the same tick) is the
   // narrower, purely theoretical risk in exchange.
-  const addRows = useCallback(
-    (text: string, origin: DraftRow['origin']) => {
-      const next = draftReducer(draft, { type: 'add-rows', text, origin });
+  const applyAndResolve = useCallback(
+    (action: DraftAction) => {
+      const next = draftReducer(draft, action);
       setDraft(next);
       kickResolve(next);
     },
     [draft, kickResolve],
   );
 
-  const retry = useCallback(
-    (rowId: string) => {
-      const next = draftReducer(draft, { type: 'retry', rowId });
-      setDraft(next);
-      kickResolve(next);
-    },
-    [draft, kickResolve],
+  const addRows = useCallback(
+    (text: string, origin: DraftRow['origin']) => applyAndResolve({ type: 'add-rows', text, origin }),
+    [applyAndResolve],
   );
+
+  const retry = useCallback((rowId: string) => applyAndResolve({ type: 'retry', rowId }), [applyAndResolve]);
 
   const retype = useCallback(
-    (rowId: string, raw: string) => {
-      const next = draftReducer(draft, { type: 'retype', rowId, raw });
-      setDraft(next);
-      kickResolve(next);
-    },
-    [draft, kickResolve],
+    (rowId: string, raw: string) => applyAndResolve({ type: 'retype', rowId, raw }),
+    [applyAndResolve],
   );
 
   const selectCandidate = useCallback(
