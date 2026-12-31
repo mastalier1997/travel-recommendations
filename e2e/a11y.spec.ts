@@ -4,7 +4,7 @@ import { stubOptimizeFailure } from './helpers';
 
 // Contrast is computed, not just structural — a pass in light tells you nothing about
 // dark. Every fixture route runs under both color schemes.
-const FIXTURES = ['sample', 'single-area', 'multi-country', 'large-trip', 'peek', 'import', 'kl-bali'];
+const FIXTURES = ['sample', 'single-area', 'multi-country', 'large-trip', 'peek', 'import', 'kl-bali', 'saving'];
 const SCHEMES = ['light', 'dark'] as const;
 
 // axe never sees inside a closed popover — this scans them open too, which also

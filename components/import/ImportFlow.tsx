@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import type { Place } from '@/lib/types';
 import { MAX_STOPS_SOLVED } from '@/lib/types';
 import type { SaveResult } from '@/lib/plan/saveState';
+import { settlePlan } from '@/lib/plan/saveQueue';
 import { useImportDraft } from '@/lib/import/useImportDraft';
 import { ImportScreen } from './ImportScreen';
 import { ConfirmList } from './ConfirmList';
@@ -51,7 +52,14 @@ export function ImportFlow({ planId, version, existingPlaceCount, onCommit }: Pr
     setCommitting(true);
     setCommitError(null);
     const newPlaces = draft.toPlaces();
-    const result = await onCommit({ newPlaces, version });
+    // A change made just before leaving the planner may still be on its way.
+    const planner = await settlePlan(planId);
+    if (!planner.saved) {
+      setCommitting(false);
+      setCommitError('Your last change to this plan is not saved yet. Check your connection and try again.');
+      return;
+    }
+    const result = await onCommit({ newPlaces, version: Math.max(version, planner.version) });
     setCommitting(false);
     if (!result.ok) {
       setCommitError(

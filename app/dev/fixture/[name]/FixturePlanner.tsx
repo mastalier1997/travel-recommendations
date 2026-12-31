@@ -3,6 +3,7 @@
 import { Planner } from '@/components/planner/Planner';
 import type { Plan } from '@/lib/types';
 import { normalizeTitle, type RenameResult } from '@/lib/plan/title';
+import type { SaveResult } from '@/lib/plan/saveState';
 
 /**
  * Client wrapper so the fixture route can give Planner a working (but purely
@@ -38,5 +39,19 @@ export function FixturePlanner({ plan }: { plan: Plan }) {
     return { ok: true, title: normalized.title };
   };
 
-  return <Planner initialPlan={plan} account={{ email: 'dev@example.com' }} onRename={onRename} />;
+  // Stand-in for the savePlan server action. Nothing serves this URL: a spec answers
+  // it with page.route, so that it decides what was stored and when a save fails.
+  const onSave = async (input: unknown): Promise<SaveResult> => {
+    const res = await fetch('/dev/fixture/save', { method: 'POST', body: JSON.stringify(input) });
+    return res.ok ? ((await res.json()) as SaveResult) : { ok: false, error: 'Nothing is saved on this page.' };
+  };
+
+  return (
+    <Planner
+      initialPlan={plan}
+      account={{ email: 'dev@example.com' }}
+      onRename={onRename}
+      onSave={plan.id === 'fixture-saving' ? onSave : undefined}
+    />
+  );
 }

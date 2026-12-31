@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DraftRow, ImportDraft } from '@/lib/types';
 import {
   createDraft,
@@ -21,7 +21,12 @@ function loadOrCreate(planId: string): ImportDraft {
   if (typeof window !== 'undefined') {
     try {
       const raw = localStorage.getItem(DRAFT_KEY_PREFIX + planId);
-      if (raw) return JSON.parse(raw) as ImportDraft;
+      if (raw) {
+        const saved = JSON.parse(raw) as ImportDraft;
+        // A lookup in flight when the page went away will never answer: queue it again.
+        const rows = saved.rows.map((r) => (r.state === 'resolving' ? { ...r, state: 'pending' as const } : r));
+        return { ...saved, rows };
+      }
     } catch {
       // Corrupt localStorage entry — start fresh rather than crash the import screen.
     }
@@ -60,27 +65,53 @@ export function useImportDraft(planId: string, geocode: Geocoder = fetchGeocoder
     });
   }, []);
 
+  // Rows queued or being looked up, so that no row is asked for twice.
+  const queued = useRef(new Set<string>());
+  const removed = useRef(new Set<string>());
+  // The newest draft, for callers holding on to an `addRows` across an await (file upload).
+  const latest = useRef(draft);
+  latest.current = draft;
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   const kickResolve = useCallback(
     (next: ImportDraft) => {
-      const pending = next.rows.filter((r) => r.state === 'pending');
-      if (pending.length) void resolveAll(pending, dispatch, geocode);
+      const pending = next.rows.filter((r) => r.state === 'pending' && !queued.current.has(r.id));
+      if (!pending.length) return;
+      pending.forEach((r) => queued.current.add(r.id));
+      const settle = (action: DraftAction) => {
+        if (action.type === 'resolved' || action.type === 'geocode-error') queued.current.delete(action.rowId);
+        dispatch(action);
+      };
+      // Once the import screen is gone the answers have nowhere to go; the next visit asks again.
+      void resolveAll(pending, settle, geocode, (rowId) => !mounted.current || removed.current.has(rowId));
     },
     [dispatch, geocode],
   );
 
+  // Carry on with whatever a reload or a closed tab left unfinished.
+  const restored = useRef(draft);
+  useEffect(() => kickResolve(restored.current), [kickResolve]);
+
   // draftReducer must run exactly once per call here: add-rows mints fresh random
   // ids on every invocation, so kickResolve and the committed state would see two
   // different id sets if this recomputed against a second, possibly-newer `cur` —
-  // silently stranding every row it just added in 'pending' forever. `draft` being
+  // silently stranding every row it just added in 'pending' forever. `latest` being
   // one render behind (e.g. a remove-row that lands in the same tick) is the
   // narrower, purely theoretical risk in exchange.
   const applyAndResolve = useCallback(
     (action: DraftAction) => {
-      const next = draftReducer(draft, action);
+      const next = draftReducer(latest.current, action);
+      latest.current = next;
       setDraft(next);
       kickResolve(next);
     },
-    [draft, kickResolve],
+    [kickResolve],
   );
 
   const addRows = useCallback(
@@ -112,7 +143,13 @@ export function useImportDraft(planId: string, geocode: Geocoder = fetchGeocoder
     [dispatch],
   );
 
-  const removeRow = useCallback((rowId: string) => dispatch({ type: 'remove-row', rowId }), [dispatch]);
+  const removeRow = useCallback(
+    (rowId: string) => {
+      removed.current.add(rowId);
+      dispatch({ type: 'remove-row', rowId });
+    },
+    [dispatch],
+  );
 
   const clear = useCallback(() => localStorage.removeItem(DRAFT_KEY_PREFIX + planId), [planId]);
 

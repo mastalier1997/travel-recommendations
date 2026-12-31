@@ -10,9 +10,12 @@ export function safeNext(next: string | null | undefined, origin: string): strin
   if (next) {
     try {
       const url = new URL(next, origin);
-      const inAuthFlow = BLOCKED_PREFIXES.some((p) => url.pathname === p || url.pathname.startsWith(`${p}/`));
+      // Dot segments can normalize "/..//evil.com" to "//evil.com", which the caller would read
+      // as another host. Collapse before the auth-flow check so it can't be skipped that way either.
+      const path = url.pathname.replace(/^\/{2,}/, '/');
+      const inAuthFlow = BLOCKED_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));
       if (url.origin === origin && !inAuthFlow) {
-        return `${url.pathname}${url.search}`;
+        return `${path}${url.search}`;
       }
     } catch {
       // malformed — fall through to the default
