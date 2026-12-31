@@ -1,4 +1,4 @@
-import type { Route, RouteLeg, TravelMode, UnreachableDiagnosis } from '@/lib/types';
+import type { OptimizeRequest, Route, RouteLeg, TravelMode, UnreachableDiagnosis } from '@/lib/types';
 import { solveOrder } from './solve';
 import { diagnoseUnreachable } from './reachability';
 import { fuseMatrix } from './fuseMatrix';
@@ -51,6 +51,19 @@ export async function throwOnError(res: Response, endpoint: string): Promise<voi
   throw new Error(`OSRM /${endpoint} responded ${res.status}: ${body.slice(0, 300)}`);
 }
 
+type Stop = OptimizeRequest['stops'][number];
+
+/** Stops as the coordinate list OSRM takes in the URL path. */
+const toCoords = (stops: Stop[]) => stops.map((s) => `${s.lon},${s.lat}`).join(';');
+
+/** One solved path: /trip calls them `trips`, /route calls them `routes`. */
+type OsrmPath = {
+  distance: number;
+  duration: number;
+  legs: { distance: number; duration: number }[];
+  geometry: { type: 'LineString'; coordinates: [number, number][] };
+};
+
 /**
  * Shape of OSRM's /trip response. Verified live against the public demo server —
  * `waypoints[]` is in INPUT order, not solved order; `waypoints[i].waypoint_index`
@@ -59,12 +72,7 @@ export async function throwOnError(res: Response, endpoint: string): Promise<voi
  */
 type OsrmTripResponse = {
   code: string;
-  trips?: {
-    distance: number;
-    duration: number;
-    legs: { distance: number; duration: number }[];
-    geometry: { type: 'LineString'; coordinates: [number, number][] };
-  }[];
+  trips?: OsrmPath[];
   waypoints?: { waypoint_index: number }[];
 };
 
@@ -76,19 +84,14 @@ export type OsrmTripResult = {
 /** Shape of OSRM's /route response — geometry/legs for a FIXED order, no permutation search. */
 type OsrmRouteResponse = {
   code: string;
-  routes?: {
-    distance: number;
-    duration: number;
-    legs: { distance: number; duration: number }[];
-    geometry: { type: 'LineString'; coordinates: [number, number][] };
-  }[];
+  routes?: OsrmPath[];
 };
 
 export async function requestTrip(
-  stops: { id: string; lat: number; lon: number }[],
+  stops: Stop[],
   opts: { mode: TravelMode; roundTrip: boolean; fixFirst?: boolean; fixLast?: boolean },
 ): Promise<OsrmTripResult> {
-  const coords = stops.map((s) => `${s.lon},${s.lat}`).join(';');
+  const coords = toCoords(stops);
   const url = new URL(`/trip/v1/${opts.mode}/${coords}`, OSRM_URL);
   url.searchParams.set('roundtrip', String(opts.roundTrip));
   url.searchParams.set('geometries', 'geojson');
@@ -122,7 +125,7 @@ export async function requestTrip(
 }
 
 export function toTripResult(
-  stops: { id: string; lat: number; lon: number }[],
+  stops: Stop[],
   data: OsrmTripResponse,
   opts: { mode: TravelMode; roundTrip: boolean },
 ): OsrmTripResult {
@@ -173,14 +176,14 @@ export function toTripResult(
  * the only place (plus app/api/optimize/route.ts) that knows the wire format.
  */
 export async function requestRoute(
-  stops: { id: string; lat: number; lon: number }[],
+  stops: Stop[],
   opts: { mode: TravelMode; roundTrip: boolean },
   signal?: AbortSignal,
 ): Promise<OsrmTripResult> {
   // /route has no roundtrip concept of its own — get the closing leg by literally
   // repeating the first stop's coordinates as the last waypoint.
   const closing = opts.roundTrip && stops.length > 1 ? [stops[0]] : [];
-  const coords = [...stops, ...closing].map((s) => `${s.lon},${s.lat}`).join(';');
+  const coords = toCoords([...stops, ...closing]);
   const url = new URL(`/route/v1/${opts.mode}/${coords}`, OSRM_URL);
   url.searchParams.set('geometries', 'geojson');
   url.searchParams.set('overview', 'full');
@@ -192,7 +195,7 @@ export async function requestRoute(
 }
 
 export function toRouteResult(
-  stops: { id: string; lat: number; lon: number }[],
+  stops: Stop[],
   data: OsrmRouteResponse,
   opts: { mode: TravelMode; roundTrip: boolean },
 ): OsrmTripResult {
@@ -251,11 +254,11 @@ export type OsrmTableResult = {
 };
 
 export async function requestTable(
-  stops: { id: string; lat: number; lon: number }[],
+  stops: Stop[],
   opts: { mode: TravelMode },
   signal?: AbortSignal,
 ): Promise<OsrmTableResult> {
-  const coords = stops.map((s) => `${s.lon},${s.lat}`).join(';');
+  const coords = toCoords(stops);
   const url = new URL(`/table/v1/${opts.mode}/${coords}`, OSRM_URL);
   url.searchParams.set('annotations', 'duration,distance');
 
@@ -288,7 +291,7 @@ export function toTableResult(data: OsrmTableResponse): OsrmTableResult {
  * call(s) in solveAndRouteFromTable are what the UI actually shows numbers from.
  */
 export async function requestSolvedRoute(
-  stops: { id: string; lat: number; lon: number }[],
+  stops: Stop[],
   opts: { mode: TravelMode; roundTrip: boolean; fixFirst?: boolean; fixLast?: boolean },
 ): Promise<OsrmTripResult> {
   // Bound the total across every call this ends up making (the /table plus
@@ -317,7 +320,7 @@ const MAX_ROUTE_CALLS = 8;
  * hide what's actually a bad coordinate, not a real geographic gap.
  */
 export async function solveAndRouteFromTable(
-  stops: { id: string; lat: number; lon: number }[],
+  stops: Stop[],
   table: OsrmTableResult,
   opts: { mode: TravelMode; roundTrip: boolean; fixFirst?: boolean; fixLast?: boolean },
   signal: AbortSignal,
@@ -386,7 +389,7 @@ export async function solveAndRouteFromTable(
  * failure, degrade to a direct leg on final failure or budget exhaustion.
  */
 export async function requestRouteWithGaps(
-  stops: { id: string; lat: number; lon: number }[],
+  stops: Stop[],
   opts: { mode: TravelMode; roundTrip: boolean },
   signal: AbortSignal,
 ): Promise<OsrmTripResult> {
@@ -454,7 +457,7 @@ type Span = { legs: RouteLeg[]; coordinates: [number, number][] };
  * leg (buildRoute strips it back off if the overall result ends up gap-free).
  */
 async function routeSpan(
-  spanStops: { id: string; lat: number; lon: number }[],
+  spanStops: Stop[],
   mode: TravelMode,
   signal: AbortSignal,
   budget: { remaining: number },
@@ -487,8 +490,8 @@ async function routeSpan(
 }
 
 function buildDirectLeg(
-  a: { id: string; lat: number; lon: number },
-  b: { id: string; lat: number; lon: number },
+  a: Stop,
+  b: Stop,
   // Callers that already know the gap distance (fuseMatrix.ts's gapDistances, for
   // a gap the /table matrix predicted) pass it explicitly, so this and the
   // solver's cost estimate can never silently drift apart. routeSpan's own

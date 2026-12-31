@@ -1,4 +1,5 @@
 import type { Candidate, OsmRef } from '@/lib/types';
+import { userAgentHeaders } from './user-agent';
 
 const NOMINATIM_URL = process.env.NOMINATIM_URL ?? 'https://nominatim.openstreetmap.org';
 
@@ -52,10 +53,7 @@ export async function searchNominatim(
     );
   }
 
-  const contact = process.env.NOMINATIM_CONTACT ?? 'no-contact-configured';
-  const res = await fetch(url, {
-    headers: { 'User-Agent': `Wanderlist/1 (${contact})` },
-  });
+  const res = await fetch(url, { headers: userAgentHeaders() });
   if (!res.ok) throw new Error(`Nominatim responded ${res.status}`);
 
   const results = (await res.json()) as NominatimResult[];
@@ -82,6 +80,6 @@ function toOsmRef(r: NominatimResult): OsmRef | null {
   return { type: r.osm_type, id: r.osm_id, class: r.category, tag: r.type };
 }
 
-function isOsmType(v: unknown): v is OsmRef['type'] {
+export function isOsmType(v: unknown): v is OsmRef['type'] {
   return v === 'node' || v === 'way' || v === 'relation';
 }

@@ -6,7 +6,7 @@ import { activeProvider } from '@/lib/geo/provider';
 import { searchNominatim } from '@/lib/geo/nominatim';
 import { searchMapTiler } from '@/lib/geo/maptiler';
 import { readCache, writeCache } from '@/lib/geo/cache';
-import { waitForSlot, RateLimitedError } from '@/lib/geo/gate';
+import { waitForSlot, rateLimitedResponse } from '@/lib/geo/gate';
 
 const RESPONSES = recorded as unknown as Record<string, { candidates: Candidate[] }>;
 
@@ -41,13 +41,7 @@ export async function POST(req: Request) {
     try {
       await waitForSlot('nominatim');
     } catch (err) {
-      if (err instanceof RateLimitedError) {
-        return Response.json(
-          { error: err.message, retryAfterMs: err.retryAfterMs } satisfies ApiError,
-          { status: 429 },
-        );
-      }
-      throw err;
+      return rateLimitedResponse(err);
     }
   }
 

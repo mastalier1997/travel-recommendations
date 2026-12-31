@@ -3,7 +3,7 @@ import type { ApiError, NearbyPoi, NearbyResponse } from '@/lib/types';
 import fixturePois from '@/lib/fixtures/nearby-pois.json';
 import { searchOverpass, validateNearbyRequest } from '@/lib/geo/overpass';
 import { readPoiCache, writePoiCache } from '@/lib/geo/poi-cache';
-import { waitForSlot, RateLimitedError } from '@/lib/geo/gate';
+import { waitForSlot, rateLimitedResponse } from '@/lib/geo/gate';
 
 const FIXTURE_POIS = fixturePois as NearbyPoi[];
 
@@ -25,13 +25,7 @@ export async function POST(req: Request) {
   try {
     await waitForSlot('overpass');
   } catch (err) {
-    if (err instanceof RateLimitedError) {
-      return Response.json(
-        { error: err.message, retryAfterMs: err.retryAfterMs } satisfies ApiError,
-        { status: 429 },
-      );
-    }
-    throw err;
+    return rateLimitedResponse(err);
   }
 
   let pois: NearbyPoi[];

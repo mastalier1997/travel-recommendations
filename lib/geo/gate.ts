@@ -1,7 +1,7 @@
 import { createAdminClient } from '@/lib/supabase/admin';
 import { decideWait, MIN_INTERVAL_MS, RateLimitedError, type RateGateProvider } from './gate-decision';
 
-export { RateLimitedError, MIN_INTERVAL_MS, MAX_WAIT_MS, type RateGateProvider } from './gate-decision';
+export { RateLimitedError, rateLimitedResponse, MIN_INTERVAL_MS, MAX_WAIT_MS, type RateGateProvider } from './gate-decision';
 
 /**
  * Claims the next slot for `provider` and waits for it (or throws RateLimitedError
