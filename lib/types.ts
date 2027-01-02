@@ -16,10 +16,20 @@ export type Plan = {
   title: string;
   places: Place[];
   route: Route | null;
+  savedItems: SavedItem[];
   schema_version: 1;
   /** Optimistic concurrency. Bumped on every write; a stale value loses. */
   version: number;
   updated_at: string;
+};
+
+/** An entry in the plan's "Links & notes" tab. With a `url` it is a link and `text` is its
+ * optional note; without one it is a note and `title` is null. */
+export type SavedItem = {
+  id: string;
+  url: string | null;
+  title: string | null;
+  text: string;
 };
 
 export type PlaceStatus = 'confirmed' | 'unresolved' | 'manual';

@@ -129,6 +129,7 @@ export const KL_BALI_PLAN: Plan = {
   title: 'Kuala Lumpur to Bali',
   places: KL_BALI_PLACES,
   route: KL_BALI_ROUTE,
+  savedItems: [],
   schema_version: 1,
   version: 1,
   updated_at: AT,

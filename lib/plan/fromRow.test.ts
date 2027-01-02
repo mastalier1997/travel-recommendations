@@ -33,6 +33,11 @@ describe('planFromRow', () => {
     expect(planFromRow(row({ title: null })).title).toBe('Untitled plan');
   });
 
+  it('reads saved links and notes, and copes with a row from before they existed', () => {
+    expect(planFromRow(row()).savedItems).toEqual([]);
+    expect(planFromRow(row({ saved_items: SAMPLE_PLAN.savedItems })).savedItems).toEqual(SAMPLE_PLAN.savedItems);
+  });
+
   it('drops junk entries from places', () => {
     const plan = planFromRow(row({ places: [null, 'nope', { noId: true }, SAMPLE_PLAN.places[0]] }));
     expect(plan.places).toHaveLength(1);

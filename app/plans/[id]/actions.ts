@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import type { SaveResult } from '@/lib/hooks/useAutosave';
-import type { Place, Route } from '@/lib/types';
+import type { Place, Route, SavedItem } from '@/lib/types';
 import { normalizeTitle, type RenameResult } from '@/lib/plan/title';
 
 /**
@@ -15,7 +15,7 @@ import { normalizeTitle, type RenameResult } from '@/lib/plan/title';
  */
 export async function savePlan(
   id: string,
-  input: { places: Place[]; route: Route | null; version: number },
+  input: { places: Place[]; route: Route | null; savedItems: SavedItem[]; version: number },
 ): Promise<SaveResult> {
   const supabase = await createClient();
 
@@ -24,6 +24,7 @@ export async function savePlan(
     .update({
       places: input.places,
       route: input.route,
+      saved_items: input.savedItems,
       version: input.version + 1,
       updated_at: new Date().toISOString(),
     })

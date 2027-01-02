@@ -1,8 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import Link from 'next/link';
-import type { OptimizeResponse, Plan, Place, Route, UnreachableDiagnosis } from '@/lib/types';
+import type { OptimizeResponse, Plan, Place, Route, SavedItem, UnreachableDiagnosis } from '@/lib/types';
 import { isRouteStale, orderHash } from '@/lib/routing/order';
 import { isLocated, placeName } from '@/lib/plan/place';
 import { focusIndexAfterRemove, insertAt, moveTo, removeAt } from '@/lib/plan/reorder';
@@ -16,9 +16,12 @@ import { SummaryBar } from './SummaryBar';
 import { BottomSheet, SHEET_PEEK_PX } from './BottomSheet';
 import { Header } from './Header';
 import { AddStopSearch } from './AddStopSearch';
+import { SavedPanel } from './SavedPanel';
 import styles from './planner.module.css';
 
 const UNDO_MS = 10_000;
+
+type Tab = 'stops' | 'saved';
 
 function nameForId(places: Place[], id: string): string | null {
   const p = places.find((x) => x.id === id);
@@ -42,6 +45,7 @@ type Props = {
   onSave?: (input: {
     places: Place[];
     route: Route | null;
+    savedItems: SavedItem[];
     version: number;
   }) => Promise<SaveResult>;
   plans?: { id: string; title: string }[];
@@ -54,12 +58,18 @@ type Props = {
 export function Planner({ initialPlan, onSave, onRename, plans, account }: Props) {
   const save = useAutosave({
     planId: initialPlan.id,
-    initialDoc: { places: initialPlan.places, route: initialPlan.route },
+    initialDoc: {
+      places: initialPlan.places,
+      route: initialPlan.route,
+      savedItems: initialPlan.savedItems,
+    },
     initialVersion: initialPlan.version,
     onSave,
   });
   const [places, setPlaces] = useState<Place[]>(save.doc.places);
   const [route, setRoute] = useState<Route | null>(save.doc.route);
+  const [savedItems, setSavedItems] = useState<SavedItem[]>(save.doc.savedItems);
+  const [tab, setTab] = useState<Tab>('stops');
   const [title, setTitle] = useState(initialPlan.title);
   const [selectedStopId, setSelectedStopId] = useState<string | null>(null);
   const [selectionSource, setSelectionSource] = useState<'map' | 'list' | null>(null);
@@ -83,8 +93,8 @@ export function Planner({ initialPlan, onSave, onRename, plans, account }: Props
   const { update } = save;
   useEffect(() => {
     // Writing on every frame of a reorder would be pointless traffic.
-    update?.({ places, route }, dragging);
-  }, [update, places, route, dragging]);
+    update?.({ places, route, savedItems }, dragging);
+  }, [update, places, route, savedItems, dragging]);
 
   useDescriptions(places, setPlaces, dragging);
 
@@ -108,6 +118,7 @@ export function Planner({ initialPlan, onSave, onRename, plans, account }: Props
   const selectFromMap = useCallback((id: string) => {
     setSelectedStopId(id);
     setSelectionSource('map');
+    setTab('stops');
     // Otherwise focus would land in an inert list.
     setSheetExpanded(true);
   }, []);
@@ -165,6 +176,7 @@ export function Planner({ initialPlan, onSave, onRename, plans, account }: Props
       // remove()'s own focus-the-neighbor step would land on a card inside an inert,
       // collapsed sheet. Same reasoning as selectFromMap.
       setSheetExpanded(true);
+      setTab('stops');
       remove(index);
     },
     [places, remove],
@@ -215,6 +227,47 @@ export function Planner({ initialPlan, onSave, onRename, plans, account }: Props
       setBusy(false);
     }
   }, [places]);
+
+  const showTab = (next: Tab) => {
+    setTab(next);
+    setSheetExpanded(true);
+  };
+  const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const next = tab === 'stops' ? 'saved' : 'stops';
+    showTab(next);
+    document.getElementById(`tab-${next}`)?.focus();
+  };
+  const tabButton = (id: Tab, label: string) => (
+    <button
+      type="button"
+      role="tab"
+      id={`tab-${id}`}
+      className={styles.tab}
+      aria-selected={tab === id}
+      aria-controls={`panel-${id}`}
+      tabIndex={tab === id ? 0 : -1}
+      onClick={() => showTab(id)}
+    >
+      {label}
+    </button>
+  );
+  const tabs = (
+    <div role="tablist" aria-label="Trip details" className={styles.tabs} onKeyDown={onTabKey}>
+      {tabButton('stops', `Stops (${places.length})`)}
+      {tabButton('saved', `Links & notes (${savedItems.length})`)}
+    </div>
+  );
+  // Both panels stay mounted and the other one is hidden, so switching tabs never
+  // throws away a half-written note or the list's filter.
+  const panelProps = (id: Tab) => ({
+    role: 'tabpanel',
+    id: `panel-${id}`,
+    'aria-labelledby': `tab-${id}`,
+    hidden: tab !== id,
+  });
+  const saved = <SavedPanel items={savedItems} onChange={setSavedItems} />;
 
   const undoRow = removed && (
     <div className={styles.undo}>
@@ -278,8 +331,8 @@ export function Planner({ initialPlan, onSave, onRename, plans, account }: Props
 
   return (
     <div className={styles.shell} data-mobile={isMobile} data-dragging={dragging}>
-      <a href="#stops" className={styles.skip}>
-        Skip to stops list
+      <a href={tab === 'stops' ? '#stops' : '#panel-saved'} className={styles.skip}>
+        {tab === 'stops' ? 'Skip to stops list' : 'Skip to links and notes'}
       </a>
 
       <Header
@@ -345,35 +398,47 @@ export function Planner({ initialPlan, onSave, onRename, plans, account }: Props
             expanded={sheetExpanded}
             onExpandedChange={setSheetExpanded}
             locked={dragging}
+            label={tab === 'stops' ? 'stops list' : 'links and notes'}
             header={
               <>
-                {undoRow}
-                {summary}
+                {tabs}
+                {tab === 'stops' && undoRow}
+                {tab === 'stops' && summary}
               </>
             }
           >
-            {onSave && (
-              // The header's "Import places" link has no room on mobile — it lives
-              // here instead, next to the stops it adds to.
-              <div className={styles.sheetActions}>
-                <Link href={`/plans/${initialPlan.id}/import`} className={styles.ghost}>
-                  Import places
-                </Link>
-              </div>
-            )}
-            <div id="stops">{list}</div>
+            <div {...panelProps('stops')}>
+              <h2 className="sr-only">Stops</h2>
+              {onSave && (
+                // The header's "Import places" link has no room on mobile — it lives
+                // here instead, next to the stops it adds to.
+                <div className={styles.sheetActions}>
+                  <Link href={`/plans/${initialPlan.id}/import`} className={styles.ghost}>
+                    Import places
+                  </Link>
+                </div>
+              )}
+              <div id="stops">{list}</div>
+            </div>
+            <div {...panelProps('saved')}>{saved}</div>
           </BottomSheet>
         ) : (
-          <aside className={styles.panel} aria-label="Stops">
-            <h2 className="sr-only">Stops</h2>
-            <AddStopSearch places={places} route={route} selectedStopId={selectedStopId} onAddPlace={addPlace} />
-            <p className={styles.dropzone}>
-              Drop a PDF, Excel, Markdown or text file — one place per line
-            </p>
-            {undoRow}
-            {summary}
-            <div id="stops" className={styles.panelScroll} data-scroll>
-              {list}
+          <aside className={styles.panel} aria-label="Trip details">
+            {tabs}
+            <div {...panelProps('stops')} className={styles.tabPanel}>
+              <h2 className="sr-only">Stops</h2>
+              <AddStopSearch places={places} route={route} selectedStopId={selectedStopId} onAddPlace={addPlace} />
+              <p className={styles.dropzone}>
+                Drop a PDF, Excel, Markdown or text file — one place per line
+              </p>
+              {undoRow}
+              {summary}
+              <div id="stops" className={styles.panelScroll} data-scroll>
+                {list}
+              </div>
+            </div>
+            <div {...panelProps('saved')} className={`${styles.tabPanel} ${styles.savedScroll}`} data-scroll>
+              {saved}
             </div>
           </aside>
         )}

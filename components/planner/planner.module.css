@@ -346,6 +346,140 @@
   border-radius: var(--radius-lg);
 }
 
+/* --- tabs: Stops | Links & notes ------------------------------------------ */
+
+.tabs {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  margin: 16px 16px 0;
+  padding: 4px;
+  background: var(--bg-raised);
+  border-radius: var(--radius-lg);
+}
+.sheetHeader .tabs {
+  margin: 0 14px;
+}
+.tab {
+  flex: 1;
+  min-height: 36px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--text);
+  background: transparent;
+  /* Transparent in normal colours; forced-colors draws it. */
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.tab:hover {
+  background: var(--surface-hover);
+}
+.tab[aria-selected='true'] {
+  background: var(--field);
+  border-color: var(--border-control);
+}
+.tabPanel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tabPanel[hidden] {
+  display: none;
+}
+
+/* --- links & notes -------------------------------------------------------- */
+
+.savedScroll {
+  overflow-y: auto;
+  padding: 0 16px 24px;
+}
+.savedForm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 0;
+}
+.savedLabel {
+  font-size: 14px;
+  font-weight: 600;
+}
+.savedField {
+  width: 100%;
+  font: inherit;
+  /* 16px: below that, iOS zooms the whole page when the field takes focus. */
+  font-size: 16px;
+  color: var(--text);
+  background: var(--field);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  resize: vertical;
+}
+.savedFormRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.savedHint,
+.savedEmpty {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-muted);
+}
+.savedUndo {
+  margin: 0 0 12px;
+}
+.savedList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.savedIcon {
+  flex: none;
+  margin-top: 3px;
+  fill: none;
+  stroke: var(--icon-muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.savedLink {
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.savedLink:hover {
+  color: var(--accent-strong);
+  text-decoration: underline;
+}
+.savedText {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.savedEdit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.savedEditActions {
+  display: flex;
+  gap: 8px;
+}
+
 /* --- add-a-stop search (ARIA combobox) ----------------------------------- */
 
 .addStop {
@@ -1337,6 +1471,7 @@
 
 /* Graphite: every control is at least 44px (--control-touch) on a touch screen. */
 @media (pointer: coarse) {
+  .tab,
   .primary,
   .ghost,
   .select,

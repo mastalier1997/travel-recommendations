@@ -220,6 +220,7 @@ export const MULTI_COUNTRY_PLAN: Plan = {
   title: 'Austria & Germany Road Trip',
   places: MULTI_COUNTRY_PLACES,
   route: MULTI_COUNTRY_ROUTE,
+  savedItems: [],
   schema_version: 1,
   version: 1,
   updated_at: AT,

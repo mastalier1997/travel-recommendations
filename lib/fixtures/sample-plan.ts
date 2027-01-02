@@ -230,6 +230,15 @@ export const SAMPLE_PLAN: Plan = {
   title: 'Japan – Spring 2026',
   places: SAMPLE_PLACES,
   route: SAMPLE_ROUTE,
+  savedItems: [
+    {
+      id: 'sv_guide',
+      url: 'https://en.wikivoyage.org/wiki/Kyoto',
+      title: 'Kyoto – Travel guide at Wikivoyage',
+      text: 'Read the part about buses before we go.',
+    },
+    { id: 'sv_bags', url: null, title: null, text: 'Ask the hotel whether we can leave our bags after check-out.' },
+  ],
   schema_version: 1,
   version: 1,
   updated_at: AT,

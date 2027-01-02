@@ -1,4 +1,5 @@
 import type { Place, Plan, Route } from '@/lib/types';
+import { normalizeSavedItems } from './savedItems';
 
 /**
  * Normalize a `plans` row into a Plan.
@@ -16,6 +17,7 @@ export function planFromRow(row: Record<string, unknown>): Plan {
     title: typeof row.title === 'string' && row.title.trim() ? row.title : 'Untitled plan',
     places,
     route: normalizeRoute(row.route, places),
+    savedItems: normalizeSavedItems(row.saved_items),
     schema_version: 1,
     version: typeof row.version === 'number' ? row.version : 1,
     updated_at: String(row.updated_at ?? new Date().toISOString()),

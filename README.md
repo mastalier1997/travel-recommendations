@@ -32,7 +32,7 @@ Copy `.env.example` to `.env.local` and fill in what you need:
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-side geocode/description caches |
 | `NEXT_PUBLIC_MAPTILER_KEY` | Real map tiles (without it the map still draws the route and pins on a plain background) |
 
-Then apply `supabase/migrations/0001_init.sql` to your project, and enable email
+Then apply the files in `supabase/migrations/` to your project, in order, and enable email
 sign-in — auth is magic-link only, there is no password to store.
 
 Once `NEXT_PUBLIC_SUPABASE_URL` and the anon key are present, `/` redirects to
