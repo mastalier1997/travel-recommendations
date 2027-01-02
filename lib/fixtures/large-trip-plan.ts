@@ -38,6 +38,7 @@ export const LARGE_TRIP_PLAN: Plan = {
   title: 'Kansai — 15 Stops',
   places: LARGE_TRIP_PLACES,
   route: null,
+  savedItems: [],
   schema_version: 1,
   version: 1,
   updated_at: AT,

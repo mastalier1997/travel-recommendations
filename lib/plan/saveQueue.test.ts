@@ -3,7 +3,7 @@ import { createSaveQueue, openSaveQueue, settlePlan, type PlanDoc, type Save } f
 import type { SaveResult } from './saveState';
 
 // Only the references matter to the queue, so an empty plan per edit is enough.
-const doc = (): PlanDoc => ({ places: [], route: null });
+const doc = (): PlanDoc => ({ places: [], route: null, savedItems: [] });
 const ok = (version: number): SaveResult => ({ ok: true, version });
 
 /** A save whose answers the test hands out itself. */
@@ -31,6 +31,15 @@ describe('createSaveQueue', () => {
     await wait(1500);
     expect(calls).toHaveLength(1);
     expect(calls[0].input.places).toBe(last.places);
+  });
+
+  it('saves when only the links and notes changed', async () => {
+    const { calls, save } = manualSave();
+    const start = doc();
+    const queue = createSaveQueue(start, 1, save);
+    queue.update({ ...start, savedItems: [] });
+    await wait(1500);
+    expect(calls).toHaveLength(1);
   });
 
   it('runs one save at a time, the second on the version the first returned', async () => {

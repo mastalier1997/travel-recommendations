@@ -29,6 +29,7 @@ export const PEEK_PLAN: Plan = {
   title: 'Peek Demo — Porto & Seville',
   places: PEEK_PLACES,
   route: null,
+  savedItems: [],
   schema_version: 1,
   version: 1,
   updated_at: AT,

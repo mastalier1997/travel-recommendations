@@ -5,9 +5,9 @@ import {
   type SaveResult,
   type SaveState,
 } from './saveState';
-import type { Place, Route } from '@/lib/types';
+import type { Place, Route, SavedItem } from '@/lib/types';
 
-export type PlanDoc = { places: Place[]; route: Route | null };
+export type PlanDoc = { places: Place[]; route: Route | null; savedItems: SavedItem[] };
 export type Save = (input: PlanDoc & { version: number }) => Promise<SaveResult>;
 
 const DEBOUNCE_MS = 1500;
@@ -33,7 +33,10 @@ export function createSaveQueue(initial: PlanDoc, version: number, save: Save) {
   let resent = false;
   const listeners = new Set<() => void>();
 
-  const dirty = () => latest.places !== saved.places || latest.route !== saved.route;
+  const dirty = () =>
+    latest.places !== saved.places ||
+    latest.route !== saved.route ||
+    latest.savedItems !== saved.savedItems;
   const setState = (next: SaveState) => {
     state = next;
     listeners.forEach((listener) => listener());

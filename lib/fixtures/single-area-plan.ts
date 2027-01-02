@@ -138,6 +138,7 @@ export const SINGLE_AREA_PLAN: Plan = {
   title: 'Kyoto in a Day',
   places: SINGLE_AREA_PLACES,
   route: SINGLE_AREA_ROUTE,
+  savedItems: [],
   schema_version: 1,
   version: 1,
   updated_at: AT,

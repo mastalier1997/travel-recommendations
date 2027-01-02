@@ -61,6 +61,23 @@ for (const scheme of SCHEMES) {
   });
 }
 
+// The second tab is hidden on load, so the scans above never see it.
+for (const scheme of SCHEMES) {
+  for (const width of [1280, 390]) {
+    test(`links & notes tab has no axe violations (${scheme}, ${width}px)`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/dev/fixture/sample');
+      await page.getByRole('tab', { name: /^Links & notes/ }).click();
+      await page.getByRole('button', { name: /^Actions for Ask the hotel/ }).click();
+      await page.getByRole('button', { name: 'Edit note' }).click();
+      await page.getByRole('button', { name: /^Actions for Kyoto/ }).click();
+      const results = await new AxeBuilder({ page }).analyze();
+      expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+    });
+  }
+}
+
 // States the fixture routes never show on load: the amber warning surfaces. Their
 // actions used to be drawn in the accent colour, which drops under 4.5:1 on the
 // amber background for several presets (default violet in dark: 4.40:1) — and no

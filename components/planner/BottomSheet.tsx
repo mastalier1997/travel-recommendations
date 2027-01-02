@@ -19,6 +19,8 @@ type Props = {
   onExpandedChange: (expanded: boolean) => void;
   /** True while a drag is in flight (track G) — the handle is genuinely unavailable. */
   locked?: boolean;
+  /** What the sheet currently lists, e.g. "stops list" — names the handle and the region. */
+  label: string;
   /** Stays interactive at peek. */
   header: ReactNode;
   /** Inert at peek, so Tab cannot walk into clipped, invisible cards. */
@@ -48,7 +50,7 @@ type Drag = {
  * handle stays a real button, so a tap or the keyboard still toggles it — the
  * single-pointer, non-drag path WCAG 2.5.7 asks for.
  */
-export function BottomSheet({ expanded, onExpandedChange, locked, header, children }: Props) {
+export function BottomSheet({ expanded, onExpandedChange, locked, label, header, children }: Props) {
   const headingId = useId();
   const bodyId = useId();
   const sheetRef = useRef<HTMLElement>(null);
@@ -160,9 +162,9 @@ export function BottomSheet({ expanded, onExpandedChange, locked, header, childr
       data-dragging={dragging}
       aria-labelledby={headingId}
     >
-      <h2 id={headingId} className="sr-only">
-        Stops
-      </h2>
+      <span id={headingId} className="sr-only">
+        Trip details
+      </span>
 
       <div
         className={styles.sheetDragArea}
@@ -184,11 +186,11 @@ export function BottomSheet({ expanded, onExpandedChange, locked, header, childr
           aria-controls={bodyId}
         >
           <span className={styles.grabPill} aria-hidden="true" />
-          <span className="sr-only">{expanded ? 'Collapse stops list' : 'Expand stops list'}</span>
+          <span className="sr-only">{`${expanded ? 'Collapse' : 'Expand'} ${label}`}</span>
         </button>
 
         <p className="sr-only" role="status">
-          {expanded ? 'Stops list expanded.' : 'Stops list collapsed.'}
+          {`${label[0].toUpperCase()}${label.slice(1)} ${expanded ? 'expanded' : 'collapsed'}.`}
         </p>
 
         <div className={styles.sheetHeader}>{header}</div>
